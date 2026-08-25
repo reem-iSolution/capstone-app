@@ -6,7 +6,7 @@ metrics = PrometheusMetrics(app)
 
 @app.route("/")
 def home():
-    return "Hello from GCP Capstone v2!"
+    return "Hello from GCP Capstone v3!"
 
 @app.route("/health")
 def health():
