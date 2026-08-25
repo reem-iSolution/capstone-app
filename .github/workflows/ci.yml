@@ -1,0 +1,50 @@
+name: Build and Push Capstone Image
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout app repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t us-central1-docker.pkg.dev/internship-lab-505207/capstone-repo/capstone-app:${{ github.sha }} .
+
+      - name: Push Docker image
+        run: |
+          docker push us-central1-docker.pkg.dev/internship-lab-505207/capstone-repo/capstone-app:${{ github.sha }}
+
+      - name: Update manifest repository
+        env:
+          MANIFEST_TOKEN: ${{ secrets.MANIFEST_REPO_TOKEN }}
+        run: |
+          git clone https://x-access-token:${MANIFEST_TOKEN}@github.com/reem-iSolution/capstone-manifests.git
+          cd capstone-manifests
+
+          sed -i "s|image: .*capstone-app:.*|image: us-central1-docker.pkg.dev/internship-lab-505207/capstone-repo/capstone-app:${GITHUB_SHA}|" deployment.yaml
+
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+
+          git add deployment.yaml
+          git commit -m "Update image to ${GITHUB_SHA}"
+          git push
