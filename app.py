@@ -6,7 +6,7 @@ metrics = PrometheusMetrics(app)
 
 @app.route("/")
 def home():
-    return "Intentional failure for canary test", 500
+    return "Hello from GCP Capstone v4!"
 
 @app.route("/health")
 def health():
